@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live Charts</title>
+<meta name="description" content="Live charts for crypto, stocks, indices, metals, energy and currencies, around the clock.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f2c230'/%3E%3Cpath d='M5 18h6l3-9 5 15 3-6h5' fill='none' stroke='%2317181c' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <button id="openlist" class="phone">Markets</button>
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 18h7l4-11 5 18 4-7h6"/></svg>Live Charts</h1>
+  <p id="status" role="status">Connecting</p>
+  <div class="end">
+    <div class="seg" id="layout" role="group" aria-label="Number of charts"><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button></div>
+    <button id="alertbtn">Alerts</button><button id="setbtn">Settings</button>
+  </div>
+</header>
+<div id="app">
+  <aside id="list" aria-label="Markets">
+    <div class="find"><input id="q" type="search" placeholder="Search markets" aria-label="Search markets" autocomplete="off"><button id="closelist" class="phone">Close</button></div>
+    <div id="cats" role="group" aria-label="Market type"></div>
+    <div class="lh"><button data-s="n">Market</button><button data-s="v">Volume</button><button data-s="c">24h change</button></div>
+    <div id="rows"></div>
+  </aside>
+  <main>
+    <div id="bar">
+      <div class="seg" id="tf" role="group" aria-label="Candle size"></div>
+      <select id="tfmore" aria-label="More candle sizes"></select>
+      <select id="type" aria-label="Chart style"><option value="candle">Candles</option><option value="ha">Heikin Ashi</option><option value="bar">Bars</option><option value="line">Line</option><option value="area">Area</option></select>
+      <details id="indbox"><summary>Indicators</summary><div id="ind"></div></details>
+      <div class="seg" id="tools" role="group" aria-label="Drawing tools"><button data-v="">Select</button><button data-v="t">Trend line</button><button data-v="h">Level</button><button data-v="f">Fibonacci</button><button data-v="m">Measure</button></div>
+      <button id="del" hidden>Delete drawing</button><button id="clear" hidden>Clear all</button>
+    </div>
+    <p id="hint" hidden></p>
+    <div id="grid"></div>
+  </main>
+  <aside id="side" aria-label="Market details">
+    <section id="stats"></section>
+    <section><h2>Order book</h2><div class="cols mute"><span>Price</span><span>Size</span><span>Total</span></div><div id="asks"></div><div id="spread"></div><div id="bids"></div></section>
+    <section><h2>Latest trades</h2><div class="cols mute"><span>Price</span><span>Size</span><span>Time</span></div><div id="trades"></div></section>
+  </aside>
+</div>
+<footer>Data: Hyperliquid perpetual contracts, which can differ from the price on a stock exchange. Not financial advice. Charts drawn with <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, Copyright (c) 2025 TradingView, Inc. Live Charts is independent of TradingView.</footer>
+<dialog id="alerts" aria-labelledby="ah"><div class="dh"><h2 id="ah">Price alerts</h2><button data-close>Close</button></div>
+  <form id="af"><label for="ap">Alert me when <b id="ac"></b> reaches</label><div class="two"><input id="ap" type="number" step="any" min="0" required inputmode="decimal"><button class="go">Add alert</button></div></form>
+  <p class="mute">Alerts work while this page is open in a tab. They cannot reach you once it is closed.</p><div id="al"></div></dialog>
+<dialog id="settings" aria-labelledby="sh"><div class="dh"><h2 id="sh">Settings</h2><button data-close>Close</button></div>
+  <label>Theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+  <label>Up and down colours <select id="pal"><option value="gr">Green and red</option><option value="bo">Blue and orange</option></select></label>
+  <label>Price scale <select id="scale"><option value="0">Normal</option><option value="1">Logarithmic</option><option value="2">Percent</option></select></label></dialog>
+<div id="toasts" role="alert"></div>
+<script src="vendor/lightweight-charts.standalone.production.js"></script><script src="app.js"></script>
+</body></html>
