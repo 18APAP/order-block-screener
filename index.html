@@ -27,7 +27,10 @@ header{background:var(--soft);padding:20px 0 16px}header .w,.bar{display:flex;fl
 .scroll{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
 th button{border:0;padding:0;min-height:32px;font-weight:600;color:var(--mute);background:none}td button{border:0;padding:0;font-weight:700;min-height:32px;text-decoration:underline;text-underline-offset:3px;background:none}
 .rng{display:inline-block;width:90px;height:6px;background:var(--line);border-radius:3px;position:relative;vertical-align:middle}.rng i{position:absolute;top:-3px;width:4px;height:12px;background:var(--ink);margin-left:-2px}
-section{margin-top:36px}footer{background:var(--soft);margin-top:44px;padding:28px 0 36px}footer p,footer li{max-width:75ch;margin:8px 0}footer ul{padding-left:20px}
+section{margin-top:36px}#plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px;margin-top:12px}
+.pl{border:1px solid var(--line);border-radius:8px;padding:14px}.pl.on1{border:2px solid var(--up)}.pl.on-1{border:2px solid var(--dn)}.pl canvas{height:170px;margin:10px 0}.pl table{font-size:14px;table-layout:fixed}.pl th,.pl td{padding:7px 4px;position:static!important;background:none!important}.pl th{color:var(--mute);font-weight:600}.pl td{white-space:normal;vertical-align:top}.pl th{white-space:normal}.pl th:first-child,.pl td:first-child{width:24%}.pl .hd{font-size:18px;font-weight:700}
+.pl ul{margin:10px 0;padding:0;list-style:none;font-size:15px}.pl li{padding-left:22px;position:relative;margin:4px 0}.pl li:before{content:"";position:absolute;left:2px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid #9aa0b1}.pl li.y:before{background:var(--ink);border-color:var(--ink)}
+#proof{background:#fff6d9;border-radius:8px;padding:12px 14px;margin-top:12px;max-width:none}#risk{font:inherit;width:110px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}footer{background:var(--soft);margin-top:44px;padding:28px 0 36px}footer p,footer li{max-width:75ch;margin:8px 0}footer ul{padding-left:20px}
 dialog{width:min(1200px,100vw - 16px);max-width:none;max-height:calc(100dvh - 16px);border:0;border-radius:14px;padding:18px;color:var(--ink);overflow:auto}dialog::backdrop{background:#14161f99}
 #dh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}#dh>div:first-child{flex:1 1 200px}#dh strong{font-size:28px;line-height:1.1}
 #read{font-size:18px;font-weight:700;margin:12px 0}#chart{height:min(52vh,460px);touch-action:pan-y;cursor:crosshair;background:#fafbfd}#ohlc{min-height:22px;font-variant-numeric:tabular-nums}
@@ -41,6 +44,9 @@ dialog{width:min(1200px,100vw - 16px);max-width:none;max-height:calc(100dvh - 16
 <select id="grp" aria-label="Group"><option value="">All groups</option><option>Metals</option><option>Crypto</option><option>Energy</option></select>
 <div class="seg" id="sort" role="group" aria-label="Sort by"><button data-v="score" aria-pressed="true">Setup score</button><button data-v="chg">% change</button></div></div>
 <div id="cards"></div><p id="none" class="mute" hidden></p>
+<section><h2>Trade plan</h2><p class="mute">Where a buy or a sell would make sense by fixed rules, with stop loss (SL) and take profit (TP).</p>
+<div class="bar" style="margin:12px 0 0"><div class="seg" id="ptf" role="group" aria-label="Plan candle size"><button data-v="1h" aria-pressed="true">1 hour</button><button data-v="15m" aria-pressed="false">15 min</button></div><label>Most I would lose per trade, $ <input id="risk" type="number" inputmode="decimal" min="1" step="1" value="10"></label></div>
+<p id="proof">Checking these rules against past candles.</p><div id="plans"></div></section>
 <div id="sum"></div>
 <div class="two"><div><h2>Session flow</h2><p class="mute">Each line is one market's path over the last 24 hours.</p><canvas id="flow" role="img" aria-label="Percentage change of each market over 24 hours"></canvas></div>
 <div><div class="row"><div><h2>Follow the money</h2><p class="mute">Estimated net buying or selling. Thicker means more dollars.</p></div><button id="mot">Pause motion</button></div><svg id="tree" role="img" aria-label="Estimated money flow from the whole market to groups to each market"></svg></div></div>
@@ -49,6 +55,8 @@ dialog{width:min(1200px,100vw - 16px);max-width:none;max-height:calc(100dvh - 16
 <li>Order block: the last opposite candle before a move at least twice the size of a usual candle. Untested means price has not come back. Held means it came back and did not close through. Broken means it closed through.</li>
 <li>Direction: which way most of the five flow checks lean. They are price against VWAP, price against the busiest price (POC), buy share, volume delta and the live order book.</li>
 <li>Setup score, 0 to 100: up to 55 points for how many checks agree, 25 for a fresh zone with a strong move, and 20 for how close price is to it. It measures how tidy the setup is. It is not the chance of winning.</li>
+<li>Trade plan, buy: price dips under an earlier swing low and closes back above it (a liquidity sweep), then a green candle closes above the previous candle's high, with at least two of three indicators agreeing: EMA 20 above EMA 50, price above the 24-hour VWAP, RSI above 50. A sell is the mirror image.</li>
+<li>SL sits just past the end of the sweep, and at least one normal candle away. TP1 is 1.5 times the risk. TP2 is the next pool of untouched highs or lows, or 3 times the risk. R means the amount you risked: +1.5R is one and a half times it, −1R is all of it.</li>
 <li>Buy share, delta and money flow are estimates from where each candle closed in its range. Only the order book check uses real resting orders.</li></ul>
 <p>All data comes from Hyperliquid only. Gold, silver and crude are perpetual contracts there, so prices can differ a little from MCX, COMEX or your broker. These markets trade around the clock, so a session here means the last 24 hours.</p>
 <p>The scoring has not been tested for profit. For research and learning only, not financial advice.</p></div></footer>
@@ -187,7 +195,52 @@ function drawDlg(){if(!open)return;const r=R.find(r=>r.k===open);if(!r){$('dn').
   $('cap').textContent=(tf==='5m'||mode==='past'?'':'The score always uses 5-minute candles. Zones and levels on this chart use the candle size you picked. ')+'Gold line: VWAP. Pale blue band: value area, about 70% of volume. Right: volume by price, buying in green and selling in red. Drag to move, use + and − to zoom.';chart()}
 function show(k){open=k;came=false;cross=null;view={n:innerWidth<600?60:110,off:0};if(!$('dlg').open)$('dlg').showModal();drawDlg();loadTf()}
 function status(){const now=Date.now(),str=ws?.readyState===1&&now-lastMsg<15000,ok=str||now-polled<15000;$('src').textContent=mode==='past'?`Past session: ${dm(at)}, ${hm(at)}`:ok&&R.length?'Live from Hyperliquid, '+new Date().toLocaleTimeString([],{hour12:false})+(str?'':', refreshing every few seconds'):R.length?'Feed interrupted, reconnecting. Prices may be out of date.':'Connecting to the live feed';const e=mode==='past'?pastErr:err;$('warn').hidden=!e;$('warn').textContent=e}
-function draw(){status();$('nb').textContent=R.filter(r=>r.d>0).length;$('ns').textContent=R.filter(r=>r.d<0).length;cards();flowBoard();money();table();drawDlg()}
+function draw(){status();$('nb').textContent=R.filter(r=>r.d>0).length;$('ns').textContent=R.filter(r=>r.d<0).length;cards();flowBoard();money();table();plans();drawDlg()}
+// ---------- Trade plan rules (15-minute candles, closed candles only) ----------
+const P={sweepLife:6,look:192,rr:1.5,cost:.001,hold:96};
+function plan(b){const n=b.length,ema=k=>{let e=b[0].c;return b.map(x=>e+=(x.c-e)*2/(k+1))},e20=ema(20),e50=ema(50),atr=[],rsi=[],vw=[],sig=[];let A=b[0].h-b[0].l,g=0,l=0,pv=0,v=0;
+  b.forEach((x,i)=>{const q=i?b[i-1].c:x.o,w=1/Math.min(i+1,14),d=x.c-q,tp=(x.h+x.l+x.c)/3;A+=(Math.max(x.h,q)-Math.min(x.l,q)-A)*w;g+=(Math.max(d,0)-g)*w;l+=(Math.max(-d,0)-l)*w;pv+=tp*x.v;v+=x.v;if(i>=96){const y=b[i-96];pv-=(y.h+y.l+y.c)/3*y.v;v-=y.v}atr.push(A);rsi.push(g+l?100*g/(g+l):50);vw.push(v>1e-9?pv/v:x.c)});
+  const lv={1:[],[-1]:[]},sw={1:null,[-1]:null};
+  const ck=(i,d)=>[['Trend: EMA 20 against EMA 50',d*(e20[i]-e50[i])>0],['Price against 24-hour VWAP',d*(b[i].c-vw[i])>0],['RSI above 50 for buys, below 50 for sells',d*(rsi[i]-50)>0]];
+  for(let i=0;i<n;i++){const x=b[i];
+    for(const d of[1,-1]){const E=y=>d>0?y.l:y.h; // the side where stops sit: lows for buys, highs for sells
+      let hit=null;lv[d]=lv[d].filter(q=>{if(i-q.i>P.look)return false;if(d*(E(x)-q.p)<0){if(d*(x.c-q.p)>0&&(!hit||d*(q.p-hit.p)<0))hit=q;return false}return true});
+      const s=sw[d];if(s){if(d*(E(x)-s.ext)<0)s.ext=E(x);if(d*(x.c-s.p)<0||i-s.i>P.sweepLife)sw[d]=null}
+      if(hit)sw[d]={i,p:hit.p,ext:E(x)};
+      const S=sw[d];if(S&&i>60&&d*(x.c-x.o)>0&&d*(x.c-(d>0?b[i-1].h:b[i-1].l))>0&&ck(i,d).filter(c=>c[1]).length>=2){
+        const en=x.c,r=Math.max(d*(en-S.ext)+.2*atr[i],atr[i]),opp=lv[-d].map(q=>q.p).filter(p=>d*(p-en)>P.rr*r&&d*(p-en)<=4*r).sort((p,q)=>d*(p-q))[0];
+        sig.push({d,i,t:x.t,en,r,sl:en-d*r,tp1:en+d*P.rr*r,tp2:opp??en+d*3*r,liq:opp!=null,lev:S.p});sw[d]=null}
+      const j=i-3;if(j>=3&&b.slice(j-3,j+4).every(y=>d*(E(y)-E(b[j]))>=0)&&d*(x.c-E(b[j]))>0)lv[d].push({i:j,p:E(b[j])})}}
+  return{sig,lv,sw,atr:atr[n-1],rsi:rsi[n-1],vw:vw[n-1],ck:d=>ck(n-1,d)}}
+// Follow a signal candle by candle. If stop and target are both inside one candle, count the stop.
+function follow(b,s,tp=s.tp1,hold=P.hold){const c=P.cost*s.en/s.r;for(let i=s.i+1;i<b.length;i++){const x=b[i],d=s.d;if(d>0?x.l<=s.sl:x.h>=s.sl){const o=d>0?Math.min(x.o,s.sl):Math.max(x.o,s.sl);return{i,how:'stop',R:d*(o-s.en)/s.r-c}}if(d>0?x.h>=tp:x.l<=tp)return{i,how:'target',R:d*(tp-s.en)/s.r-c};if(i-s.i>=hold)return{i,how:'time',R:d*(x.c-s.en)/s.r-c}}return null}
+function test(b,key='tp1'){const o=[];let busy=-1;for(const s of plan(b).sig){if(s.i<=busy)continue;const f=follow(b,s,s[key]);if(!f)break;busy=f.i;o.push({...s,...f})}return o}
+
+// ---------- Trade plan ----------
+const PT={'1h':36e5,'15m':9e5},PR={},PC={};let ptf='1h',pbusy=false,perr='';
+try{const v=+localStorage.getItem('obs-risk');if(v>0)$('risk').value=v}catch(e){}
+$('plans').innerHTML=KS.map(k=>`<div class="pl" data-k="${k}"><strong style="font-size:20px">${nm(k)}</strong><div class="hd">Loading candles</div><canvas></canvas><div class="bd"></div></div>`).join('');
+async function loadPlan(){if(pbusy)return;pbusy=true;const i=ptf,st=PT[i],now=Date.now(),bad=[];await Promise.all(KS.map(async k=>{const key=k+i,old=PR[key];if(old&&old.at(-1).t+2*st>now)return;try{const x=await candles(k,i,old?old.at(-3).t:now-st*4990,now),done=x.filter(c=>c.t+st<=now);PR[key]=old?fill([...old.filter(c=>c.t<done[0].t),...done],st,0).slice(-5000):fill(done,st,0);delete PC[key]}catch(e){bad.push(nm(k))}}));perr=bad.length?'Could not load plan candles for '+bad.join(', ')+'. Retrying. ':'';pbusy=false;if(i!==ptf)return loadPlan();plans()}
+function planFor(k){const key=k+ptf,all=PR[key];if(!all||all.length<200)return null;if(mode==='past'){const b=all.filter(c=>c.t+PT[ptf]<=at).slice(-700);return b.length<200?null:{b,p:plan(b)}}return PC[key]??={b:all,p:plan(all),t:test(all),days:Math.round((all.at(-1).t-all[0].t)/DAY)}}
+function sideOf(q,d,now){const{b,p}=q,l=b.at(-1),s=p.sw[d],lev=s?s.p:p.lv[d].map(x=>x.p).filter(x=>d*(now-x)>0).sort((x,y)=>d*(y-x))[0];if(!lev)return null;
+  const en=s?(d>0?Math.max(l.h,now):Math.min(l.l,now)):lev,rk=s?Math.max(d*(en-s.ext)+.2*p.atr,p.atr):1.2*p.atr,opp=p.lv[-d].map(x=>x.p).filter(x=>d*(x-en)>P.rr*rk&&d*(x-en)<=4*rk).sort((x,y)=>d*(x-y))[0];return{d,en,r:rk,sl:en-d*rk,tp1:en+d*P.rr*rk,tp2:opp??en+d*3*rk,lev,swept:!!s}}
+function stats(t){const w=t.filter(x=>x.R>0).length;return{n:t.length,w:t.length?Math.round(w/t.length*100):0,a:t.length?sum(t.map(x=>x.R))/t.length:0}}
+const sg=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'R';
+function plans(){const every=[],risk=Math.max(0,+$('risk').value||0);for(const e of $('plans').children){const k=e.dataset.k,q=planFor(k),r=R.find(r=>r.k===k),hd=e.querySelector('.hd'),bd=e.querySelector('.bd');if(!q||!r){e.className='pl';hd.textContent=perr?'Candles not loaded yet':'Loading candles';bd.innerHTML='';continue}
+    const{b,p}=q,last=p.sig.at(-1),end=last&&follow(b,last),now=r.p,on=last&&!end&&b.length-1-last.i<=6&&last.d*(now-last.sl)>0&&last.d*(last.tp1-now)>0?last:null,late=on&&on.d*(now-on.en)>.5*on.r;if(q.t)every.push(...q.t);
+    const B=on?.d===1?on:sideOf(q,1,now),S=on?.d===-1?on:sideOf(q,-1,now),w=on?.d;
+    e.className='pl'+(on?' on'+w:'');hd.className='hd '+(on?cls(w):'');hd.textContent=on?(late?`${w>0?'Buy':'Sell'} setup, but price has already moved. Do not chase it.`:`${w>0?'Buy':'Sell'} setup is active`):B?.swept?'Wait: possible buy forming':S?.swept?'Wait: possible sell forming':'Wait: no setup right now';
+    const row=(n,f)=>`<tr><td>${n}</td><td class="up">${B?f(B):'–'}</td><td class="dn">${S?f(S):'–'}</td></tr>`,sz=x=>{const u=risk/x.r;return risk?`${u>=100?u.toFixed(0):u.toPrecision(3)} units<br>worth $${(u*x.en).toLocaleString('en-US',{maximumFractionDigits:0})}`:'–'};
+    const step=(x,d)=>{const n=d>0?'Buy':'Sell';if(!x)return`<li>${n}: no untouched ${d>0?'low below':'high above'} price to work from.</li>`;if(x===on)return`<li class="y">${n}: ${d>0?'low':'high'} at ${px(x.lev)} was swept, and the candle that opened ${dm(x.t)} ${hm(x.t)} confirmed it.</li>`;const c=p.ck(d).filter(c=>c[1]).length;return`<li class="${x.swept?'y':''}">${n}: ${x.swept?`${d>0?'low':'high'} at ${px(x.lev)} was swept`:`wait for price to ${d>0?'dip below':'poke above'} ${px(x.lev)} and close back ${d>0?'above':'below'} it`}</li><li>Then a ${d>0?'green candle closing above the previous high':'red candle closing below the previous low'}</li><li class="${c>=2?'y':''}">Indicators for a ${d>0?'buy':'sell'}: ${c} of 3 agree, 2 needed</li>`};
+    const st=q.t&&stats(q.t),h=`<table><tr><th></th><th>${on?.d===1?'Buy, active':'Buy, if triggered'}</th><th>${on?.d===-1?'Sell, active':'Sell, if triggered'}</th></tr>${row('Entry',x=>(x===on?'':'about ')+px(x.en))+row('SL',x=>px(x.sl))+row('TP1',x=>px(x.tp1))+row('TP2',x=>px(x.tp2))+row('Size',sz)}</table><ul>${step(B,1)+step(S,-1)}</ul>`+(last&&end?`<p class="mute">Last setup: ${last.d>0?'buy':'sell'} at ${px(last.en)}, ${dm(last.t)}, ${end.how==='target'?'reached TP1':end.how==='stop'?'hit the stop':'closed after 96 candles'}.</p>`:'')+(st?`<p class="mute">Past ${q.days} days: ${st.n} setups, ${st.w}% won, average ${sg(st.a)} each after costs.</p>`:'');
+    if(bd._h!==h)bd.innerHTML=bd._h=h;planChart(e.querySelector('canvas'),b,on,B,S,now)}
+  const a=stats(every);$('proof').textContent=perr+(mode==='past'?'Past days: plans use only candles that had closed by the time shown.':every.length?`Read this first. These rules ${a.a<0?'lost':'made'} money when tested on recent history of these four markets: ${a.n} setups, ${a.w}% won, average ${sg(a.a)} per trade after 0.1% costs, taking all profit at TP1. ${a.a<0?'Use the levels to study and to plan risk, not as orders to copy.':'Past results do not promise future ones.'}`:'Checking these rules against past candles.')}
+function planChart(c,b,on,B,S,now){const{x,w,h}=cv(c),V=b.slice(-60),W=w-62,L=on?[['Entry',on.en,BLUE],['SL',on.sl,DN],['TP1',on.tp1,UP],['TP2',on.tp2,UP]]:[['Buy',B?.en,UP],['Sell',S?.en,DN]].filter(l=>l[1]);
+  let lo=Math.min(now,...V.map(y=>y.l)),hi=Math.max(now,...V.map(y=>y.h));const sp=hi-lo;for(const l of L){if(l[1]>lo-sp&&l[1]<hi+sp){lo=Math.min(lo,l[1]);hi=Math.max(hi,l[1])}}const pd=(hi-lo)*.06||1;lo-=pd;hi+=pd;const Y=p=>(hi-p)/(hi-lo)*h,cw=W/V.length;bars(x,V,i=>(i+.5)*cw,Y,cw);
+  const T=[['Now',now,'#14161f'],...L].filter(l=>l[1]>lo&&l[1]<hi).map(l=>({l,y:Y(l[1])})).sort((p,q)=>p.y-q.y);for(let i=1;i<T.length;i++)T[i].y=Math.max(T[i].y,T[i-1].y+16);let lim=h-8;for(let i=T.length-1;i>=0;i--){T[i].y=Math.max(8,Math.min(T[i].y,lim));lim=T[i].y-16}
+  for(const{l,y}of T){x.strokeStyle=x.fillStyle=l[2];x.setLineDash([5,3]);path(x,[[0,Y(l[1])],[W,Y(l[1])]]);x.setLineDash([]);x.fillText(l[0],W+6,y)}}
+$('ptf').onclick=e=>{const v=e.target.dataset.v;if(!v)return;ptf=v;press('ptf',v);plans();loadPlan()};$('risk').oninput=()=>{try{localStorage.setItem('obs-risk',$('risk').value)}catch(e){}plans()};
+setInterval(()=>{if(!document.hidden)loadPlan()},10000);
 // ---------- Past days ----------
 const mid=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return+d};
 $('day').innerHTML=Array.from({length:14},(_,i)=>`<option value="${i+1}">${new Date(mid(i+1)).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}</option>`).join('');
@@ -208,6 +261,6 @@ const zoom=f=>{view.n=cl(Math.round(view.n*f),20,geo?geo.b.length:400);chart()};
 {const c=$('chart');let dr=null;c.onpointerdown=e=>{dr={x:e.clientX,o:view.off};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{const r=c.getBoundingClientRect();if(dr&&geo)view.off=Math.round(dr.o+(e.clientX-dr.x)/geo.cw);cross={x:e.clientX-r.left,y:e.clientY-r.top};chart()};c.onpointerup=c.onpointercancel=()=>dr=null;c.onpointerleave=()=>{cross=null;chart()};c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89)},{passive:false})}
 setInterval(()=>{if(mode==='live'&&dirty&&!document.hidden){dirty=false;run()}else status()},1000);setInterval(()=>{if(err)loadLive()},15000);
 const ro=new ResizeObserver(()=>draw());ro.observe($('flow'));ro.observe($('chart'));document.fonts?.ready.then(()=>draw());
-connect();loadLive();
+connect();loadLive();loadPlan();
 }
 </script></body></html>
