@@ -87,7 +87,20 @@ function connect(){const me=ws=new WebSocket(WS);heard=Date.now();me.onopen=()=>
   me.onmessage=e=>{heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}const d=m.data;
     if(m.channel==='l2Book'){const k=KS.find(k=>MK[k][2]===d.coin),s=i=>sum(d.levels[i].map(l=>l.px*l.sz));if(!k)return;books[k]={t:heard,bid:s(0),ask:s(1)};lastMsg=heard;dirty=true}
     if(m.channel==='candle')for(const c of[d].flat()){const k=KS.find(k=>MK[k][2]===c.s),r=c.i==='5m'?live[k]:tfRows[k+c.i];if(!r)continue;const b=bar(c),i=r.findLastIndex(x=>x.t===b.t);if(i>=0)r[i]=b;else if(b.t>r.at(-1).t){r.push(b);if(r.length>900)r.shift()}lastMsg=heard;dirty=true}}}
-setInterval(()=>{if(ws?.readyState===1){if(Date.now()-heard>45000){const o=ws;ws=null;o.close();connect()}else ws.send('{"method":"ping"}')}},15000);
+const restart=()=>{const o=ws;ws=null;o?.close();connect()};
+setInterval(()=>{const q=Date.now()-heard;if(ws?.readyState===1){if(q>25000)restart();else ws.send('{"method":"ping"}')}else if(ws?.readyState===0&&q>12000)restart()},8000);
+// Phones freeze pages in the background, so start fresh when the page comes back.
+let left=0;const back=()=>{if(document.hidden){left=Date.now();return}if(left&&Date.now()-left>5000){restart();loadLive();loadTf()}left=0};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>{if(e.persisted){restart();loadLive()}});addEventListener('online',()=>{restart();loadLive()});
+// Backup: if the stream is blocked or silent, ask for prices with ordinary web requests instead.
+const post=async q=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});if(!r.ok)throw Error(r.status);return r.json()};
+let polled=0,pn=0,busy=false;
+async function poll(){if(busy||document.hidden||mode==='past'||Date.now()-lastMsg<9000)return;busy=true;try{
+  if(pn%6===5)await loadLive();
+  const m=Object.assign({},...await Promise.all([post({type:'allMids'}),post({type:'allMids',dex:'xyz'})])),t=Math.floor(Date.now()/M5)*M5;
+  if(pn%3===0)await Promise.all(KS.map(async k=>{const d=await post({type:'l2Book',coin:MK[k][2],nSigFigs:4}),q=i=>sum(d.levels[i].map(l=>l.px*l.sz));books[k]={t:Date.now(),bid:q(0),ask:q(1)}}));
+  for(const k of KS){const p=+m[MK[k][2]],r=live[k];if(!(p>0)||!r)continue;let b=r.at(-1);if(b.t<t){b={t,o:b.c,h:b.c,l:b.c,c:b.c,v:0};r.push(b)}b.c=p;b.h=Math.max(b.h,p);b.l=Math.min(b.l,p)}
+  pn++;polled=Date.now();dirty=true}catch(e){}finally{busy=false}}
+setInterval(poll,4000);
 // ---------- Analysis (uses only the candles it is given) ----------
 const frac=x=>x.h>x.l?(x.c-x.l)/(x.h-x.l):.5;
 function zones(b,done){const z=[];for(let i=1;i<done-1;i++){const c=b[i],d=c.c<c.o?1:c.c>c.o?-1:0;if(!d)continue;const w=b.slice(Math.max(0,i-20),i+1),avg=Math.max(sum(w.map(x=>x.h-x.l))/w.length,c.c*5e-5);
@@ -173,7 +186,7 @@ function drawDlg(){if(!open)return;const r=R.find(r=>r.k===open);if(!r){$('dn').
   for(const b of $('tf').children)b.disabled=mode==='past'&&b.dataset.v!=='5m';press('tf',mode==='past'?'5m':tf);$('came').hidden=mode!=='past';$('came').textContent=came?'Hide what came next':'What came next';
   $('cap').textContent=(tf==='5m'||mode==='past'?'':'The score always uses 5-minute candles. Zones and levels on this chart use the candle size you picked. ')+'Gold line: VWAP. Pale blue band: value area, about 70% of volume. Right: volume by price, buying in green and selling in red. Drag to move, use + and − to zoom.';chart()}
 function show(k){open=k;came=false;cross=null;view={n:innerWidth<600?60:110,off:0};if(!$('dlg').open)$('dlg').showModal();drawDlg();loadTf()}
-function status(){const ok=ws?.readyState===1&&Date.now()-lastMsg<4e4;$('src').textContent=mode==='past'?`Past session: ${dm(at)}, ${hm(at)}`:ok&&R.length?'Live from Hyperliquid, '+hm(Date.now()):R.length?'Feed interrupted, reconnecting. Prices may be out of date.':'Connecting to the live feed';const e=mode==='past'?pastErr:err;$('warn').hidden=!e;$('warn').textContent=e}
+function status(){const now=Date.now(),str=ws?.readyState===1&&now-lastMsg<15000,ok=str||now-polled<15000;$('src').textContent=mode==='past'?`Past session: ${dm(at)}, ${hm(at)}`:ok&&R.length?'Live from Hyperliquid, '+new Date().toLocaleTimeString([],{hour12:false})+(str?'':', refreshing every few seconds'):R.length?'Feed interrupted, reconnecting. Prices may be out of date.':'Connecting to the live feed';const e=mode==='past'?pastErr:err;$('warn').hidden=!e;$('warn').textContent=e}
 function draw(){status();$('nb').textContent=R.filter(r=>r.d>0).length;$('ns').textContent=R.filter(r=>r.d<0).length;cards();flowBoard();money();table();drawDlg()}
 // ---------- Past days ----------
 const mid=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return+d};
